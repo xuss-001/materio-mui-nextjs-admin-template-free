@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useMemo, useState } from 'react'
+import { createContext, useMemo, useState, useRef, useEffect } from 'react'
 
 // Config Imports
 import themeConfig from '@configs/themeConfig'
@@ -33,6 +33,13 @@ export const SettingsProvider = props => {
     JSON.stringify(settingsCookie) !== '{}' ? settingsCookie : updatedInitialSettings
   )
 
+  // Ref to keep track of the latest settingsCookie for updatePageSettings cleanup
+  const settingsCookieRef = useRef(settingsCookie)
+
+  useEffect(() => {
+    settingsCookieRef.current = settingsCookie
+  }, [settingsCookie])
+
   const updateSettings = (settings, options) => {
     const { updateCookie = true } = options || {}
 
@@ -59,14 +66,30 @@ export const SettingsProvider = props => {
    * }, []);
    */
   const updatePageSettings = settings => {
-    updateSettings(settings, { updateCookie: false })
+    const pageSettings = { ...settings }
+
+    updateSettings(pageSettings, { updateCookie: false })
 
     // Returns a function to reset the page settings
-    return () => updateSettings(settingsCookie, { updateCookie: false })
+    return () => {
+      const currentGlobalSettings = settingsCookieRef.current
+      const restoredSettings = {}
+
+      Object.keys(pageSettings).forEach(key => {
+        if (key in currentGlobalSettings) {
+          restoredSettings[key] = currentGlobalSettings[key]
+        } else {
+          restoredSettings[key] = initialSettings[key]
+        }
+      })
+
+      updateSettings(restoredSettings, { updateCookie: false })
+    }
   }
 
   const resetSettings = () => {
-    updateSettings(initialSettings)
+    _updateSettingsState(initialSettings)
+    updateSettingsCookie(initialSettings)
   }
 
   const isSettingsChanged = useMemo(

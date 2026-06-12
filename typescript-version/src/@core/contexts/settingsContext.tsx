@@ -2,7 +2,7 @@
 
 // React Imports
 import type { ReactNode } from 'react'
-import { createContext, useMemo, useState } from 'react'
+import { createContext, useMemo, useState, useRef, useEffect } from 'react'
 
 // Type Imports
 import type { Mode } from '@core/types'
@@ -64,6 +64,13 @@ export const SettingsProvider = (props: Props) => {
     JSON.stringify(settingsCookie) !== '{}' ? settingsCookie : updatedInitialSettings
   )
 
+  // Ref to keep track of the latest settingsCookie for updatePageSettings cleanup
+  const settingsCookieRef = useRef(settingsCookie)
+
+  useEffect(() => {
+    settingsCookieRef.current = settingsCookie
+  }, [settingsCookie])
+
   const updateSettings = (settings: Partial<Settings>, options?: UpdateSettingsOptions) => {
     const { updateCookie = true } = options || {}
 
@@ -90,14 +97,32 @@ export const SettingsProvider = (props: Props) => {
    * }, []);
    */
   const updatePageSettings = (settings: Partial<Settings>): (() => void) => {
-    updateSettings(settings, { updateCookie: false })
+    const pageSettings = { ...settings }
+
+    updateSettings(pageSettings, { updateCookie: false })
 
     // Returns a function to reset the page settings
-    return () => updateSettings(settingsCookie, { updateCookie: false })
+    return () => {
+      const currentGlobalSettings = settingsCookieRef.current
+      const restoredSettings: Partial<Settings> = {}
+
+      Object.keys(pageSettings).forEach(key => {
+        const settingKey = key as keyof Settings
+
+        if (settingKey in currentGlobalSettings) {
+          restoredSettings[settingKey] = currentGlobalSettings[settingKey]
+        } else {
+          restoredSettings[settingKey] = initialSettings[settingKey]
+        }
+      })
+
+      updateSettings(restoredSettings, { updateCookie: false })
+    }
   }
 
   const resetSettings = () => {
-    updateSettings(initialSettings)
+    _updateSettingsState(initialSettings)
+    updateSettingsCookie(initialSettings)
   }
 
   const isSettingsChanged = useMemo(
