@@ -7,15 +7,16 @@ import themeConfig from '@configs/themeConfig'
 // Hook Imports
 import { useObjectCookie } from '@core/hooks/useObjectCookie'
 
+// Initial Settings (defaults from themeConfig)
+const initialSettings = {
+  mode: themeConfig.mode
+}
+
 // Initial Settings Context
 export const SettingsContext = createContext(null)
 
 // Settings Provider
 export const SettingsProvider = props => {
-  // Initial Settings (defaults from themeConfig)
-  const initialSettings = {
-    mode: themeConfig.mode
-  }
 
   // Resolve server-provided settings:
   // Priority: props.settingsCookie > props.mode > initialSettings

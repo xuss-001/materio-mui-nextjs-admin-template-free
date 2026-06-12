@@ -6,15 +6,8 @@ import { cookies } from 'next/headers'
 // Config Imports
 import themeConfig from '@configs/themeConfig'
 
-const safeJsonParse = (str, fallback) => {
-  if (!str) return fallback
-
-  try {
-    return JSON.parse(str)
-  } catch {
-    return fallback
-  }
-}
+// Util Imports
+import { safeJsonParse } from '@core/utils/helpers'
 
 export const getSettingsFromCookie = () => {
   const cookieStore = cookies()
@@ -27,7 +20,7 @@ export const getSettingsFromCookie = () => {
 export const getMode = () => {
   const settingsCookie = getSettingsFromCookie()
 
-  const _mode = settingsCookie.mode || themeConfig.mode
+  const _mode = settingsCookie.mode ?? themeConfig.mode
 
   return _mode
 }

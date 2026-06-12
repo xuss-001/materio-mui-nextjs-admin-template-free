@@ -38,15 +38,16 @@ type Props = {
   mode?: Mode
 }
 
+// Initial Settings (defaults from themeConfig)
+const initialSettings: Settings = {
+  mode: themeConfig.mode
+}
+
 // Initial Settings Context
 export const SettingsContext = createContext<SettingsContextProps | null>(null)
 
 // Settings Provider
 export const SettingsProvider = (props: Props) => {
-  // Initial Settings (defaults from themeConfig)
-  const initialSettings: Settings = {
-    mode: themeConfig.mode
-  }
 
   // Resolve server-provided settings:
   // Priority: props.settingsCookie > props.mode > initialSettings

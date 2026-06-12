@@ -4,15 +4,8 @@ import { useMemo } from 'react'
 // Third-party Imports
 import { useCookie } from 'react-use'
 
-const safeJsonParse = (str, fallback) => {
-  if (!str) return fallback
-
-  try {
-    return JSON.parse(str)
-  } catch {
-    return fallback
-  }
-}
+// Util Imports
+import { safeJsonParse } from '@core/utils/helpers'
 
 export const useObjectCookie = (key, fallback) => {
   // Hooks
