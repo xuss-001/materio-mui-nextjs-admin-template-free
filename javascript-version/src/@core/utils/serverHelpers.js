@@ -6,17 +6,27 @@ import { cookies } from 'next/headers'
 // Config Imports
 import themeConfig from '@configs/themeConfig'
 
+const safeJsonParse = (str, fallback) => {
+  if (!str) return fallback
+
+  try {
+    return JSON.parse(str)
+  } catch {
+    return fallback
+  }
+}
+
 export const getSettingsFromCookie = () => {
   const cookieStore = cookies()
   const cookieName = themeConfig.settingsCookieName
+  const cookieValue = cookieStore.get(cookieName)?.value
 
-  return JSON.parse(cookieStore.get(cookieName)?.value || '{}')
+  return safeJsonParse(cookieValue, {})
 }
 
 export const getMode = () => {
   const settingsCookie = getSettingsFromCookie()
 
-  // Get mode from cookie or fallback to theme config
   const _mode = settingsCookie.mode || themeConfig.mode
 
   return _mode

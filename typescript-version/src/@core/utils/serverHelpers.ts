@@ -10,18 +10,27 @@ import type { SystemMode } from '@core/types'
 // Config Imports
 import themeConfig from '@configs/themeConfig'
 
+const safeJsonParse = <T>(str: string | undefined, fallback: T): T => {
+  if (!str) return fallback
+
+  try {
+    return JSON.parse(str) as T
+  } catch {
+    return fallback
+  }
+}
+
 export const getSettingsFromCookie = (): Settings => {
   const cookieStore = cookies()
-
   const cookieName = themeConfig.settingsCookieName
+  const cookieValue = cookieStore.get(cookieName)?.value
 
-  return JSON.parse(cookieStore.get(cookieName)?.value || '{}')
+  return safeJsonParse<Settings>(cookieValue, {})
 }
 
 export const getMode = () => {
   const settingsCookie = getSettingsFromCookie()
 
-  // Get mode from cookie or fallback to theme config
   const _mode = settingsCookie.mode || themeConfig.mode
 
   return _mode

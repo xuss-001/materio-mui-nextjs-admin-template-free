@@ -12,26 +12,36 @@ export const SettingsContext = createContext(null)
 
 // Settings Provider
 export const SettingsProvider = props => {
-  // Initial Settings
+  // Initial Settings (defaults from themeConfig)
   const initialSettings = {
     mode: themeConfig.mode
   }
 
-  const updatedInitialSettings = {
-    ...initialSettings,
-    mode: props.mode || themeConfig.mode
-  }
+  // Resolve server-provided settings:
+  // Priority: props.settingsCookie > props.mode > initialSettings
+  const serverSettings = useMemo(() => {
+    const result = { ...initialSettings }
 
-  // Cookies
+    if (props.mode) {
+      result.mode = props.mode
+    }
+
+    if (props.settingsCookie && Object.keys(props.settingsCookie).length > 0) {
+      Object.assign(result, props.settingsCookie)
+    }
+
+    return result
+  }, [props.mode, props.settingsCookie])
+
+  // Cookies (client-side)
+  // Fallback to server-resolved settings if no client cookie exists
   const [settingsCookie, updateSettingsCookie] = useObjectCookie(
     themeConfig.settingsCookieName,
-    JSON.stringify(props.settingsCookie) !== '{}' ? props.settingsCookie : updatedInitialSettings
+    serverSettings
   )
 
   // State
-  const [_settingsState, _updateSettingsState] = useState(
-    JSON.stringify(settingsCookie) !== '{}' ? settingsCookie : updatedInitialSettings
-  )
+  const [_settingsState, _updateSettingsState] = useState(settingsCookie)
 
   // Ref to keep track of the latest settingsCookie for updatePageSettings cleanup
   const settingsCookieRef = useRef(settingsCookie)
@@ -76,11 +86,9 @@ export const SettingsProvider = props => {
       const restoredSettings = {}
 
       Object.keys(pageSettings).forEach(key => {
-        if (key in currentGlobalSettings) {
-          restoredSettings[key] = currentGlobalSettings[key]
-        } else {
-          restoredSettings[key] = initialSettings[key]
-        }
+        const globalValue = currentGlobalSettings[key]
+
+        restoredSettings[key] = globalValue !== undefined ? globalValue : initialSettings[key]
       })
 
       updateSettings(restoredSettings, { updateCookie: false })
